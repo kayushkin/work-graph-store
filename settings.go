@@ -24,6 +24,9 @@ const (
 	SettingDataDirectory = "data_directory"
 	SettingSpoolPath     = "spool_path"
 	SettingRepoStoreURL  = "repo_store_url"
+
+	SettingBranchOverlapsMaximumBranches    = "branch_overlaps_maximum_branches"
+	SettingBranchOverlapsMaximumFilesListed = "branch_overlaps_maximum_files_listed"
 )
 
 // DefaultListenAddress is where the service listens with nothing set.
@@ -63,6 +66,10 @@ func SettingDefinitions() []servicesettings.Definition {
 			Description: "The file the git hook appends ref updates to. The hook always writes to the default, so changing this makes the service read a file nobody writes."},
 		{Key: SettingRepoStoreURL, EnvironmentVariable: "WORK_GRAPH_STORE_REPO_STORE_URL", Kind: msg.ServiceSettingKindWiring, ValueType: msg.ServiceSettingValueTypeString, Default: DefaultRepoStoreURL,
 			Description: "repo-store's base URL. The service asks it which repo a git directory belongs to, and stores repo-store's id."},
+		{Key: SettingBranchOverlapsMaximumBranches, EnvironmentVariable: "WORK_GRAPH_STORE_BRANCH_OVERLAPS_MAXIMUM_BRANCHES", Kind: msg.ServiceSettingKindBehavior, ValueType: msg.ServiceSettingValueTypeInteger, Default: "40",
+			Description: "The most unmerged branches GET /repos/{id}/branch-overlaps measures in one repo, the newest first. Every pair of them may be merged to look for conflicts, so the work grows with the square of this. An answer that left branches out says so and names them."},
+		{Key: SettingBranchOverlapsMaximumFilesListed, EnvironmentVariable: "WORK_GRAPH_STORE_BRANCH_OVERLAPS_MAXIMUM_FILES_LISTED", Kind: msg.ServiceSettingKindBehavior, ValueType: msg.ServiceSettingValueTypeInteger, Default: "200",
+			Description: "The most paths one file list in a branch-overlaps answer holds: a branch's changed files, or the files a pair shares. The counts beside each list are always whole, and conflicts are found from every file, listed or not."},
 	}
 }
 

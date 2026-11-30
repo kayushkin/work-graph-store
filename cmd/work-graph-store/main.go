@@ -40,7 +40,14 @@ func main() {
 	go ingester.Run(ingestContext)
 
 	mux := http.NewServeMux()
-	workgraphstore.RegisterHandlers(mux, &workgraphstore.Handlers{Store: store, RepoStore: repoStore})
+	maximumBranches := settings.Integer(workgraphstore.SettingBranchOverlapsMaximumBranches)
+	maximumFilesListed := settings.Integer(workgraphstore.SettingBranchOverlapsMaximumFilesListed)
+	if maximumBranches < 1 || maximumFilesListed < 1 {
+		log.Fatalf("%s (%d) and %s (%d) must each be at least 1", workgraphstore.SettingBranchOverlapsMaximumBranches, maximumBranches,
+			workgraphstore.SettingBranchOverlapsMaximumFilesListed, maximumFilesListed)
+	}
+	workgraphstore.RegisterHandlers(mux, &workgraphstore.Handlers{Store: store, RepoStore: repoStore,
+		BranchOverlapsMaximumBranches: maximumBranches, BranchOverlapsMaximumFilesListed: maximumFilesListed})
 	workgraphstore.RegisterSettingsHandler(mux, settings)
 
 	srv := &http.Server{Addr: addr, Handler: mux, ReadHeaderTimeout: 5 * time.Second}
