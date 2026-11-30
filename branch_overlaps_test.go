@@ -337,7 +337,10 @@ func TestBranchOverlapsRouteAnswersEachFailureWithItsOwnStatus(t *testing.T) {
 		}
 		repo, known := repos[request.URL.Path]
 		if !known {
-			http.NotFound(writer, request)
+			// repo-store's own miss, probed live 2026-11-30.
+			writer.Header().Set("Content-Type", "application/json")
+			writer.WriteHeader(http.StatusNotFound)
+			writer.Write([]byte(`{"error":"repo not found"}`))
 			return
 		}
 		json.NewEncoder(writer).Encode(repo)
