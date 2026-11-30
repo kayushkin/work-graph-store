@@ -61,7 +61,11 @@ type BranchOverlap struct {
 	SharedFileCount      int      `json:"shared_file_count"`
 	SharedFilesTruncated bool     `json:"shared_files_truncated"`
 	// Conflicts says merging the two heads with each other would stop on
-	// conflicts, in ConflictingFiles.
+	// conflicts, in ConflictingFiles. ConflictingFiles can name a file
+	// outside SharedFiles: git merges the heads from their own common
+	// ancestor, which is older than the merge base of the branch that left
+	// the default branch later, so the default branch's changes in between
+	// take part.
 	Conflicts        bool     `json:"conflicts"`
 	ConflictingFiles []string `json:"conflicting_files"`
 }
