@@ -50,6 +50,11 @@ func TestCommitsByMentionFindsTheCommitAndItsRepo(t *testing.T) {
 			json.NewEncoder(writer).Encode([]Repo{repo, {ID: 8, Name: "other", Path: scratch}})
 		case "/repos/by-name/dash":
 			json.NewEncoder(writer).Encode(repo)
+		case "/repos/by-name/nope":
+			// repo-store's own miss, probed live 2026-11-30.
+			writer.Header().Set("Content-Type", "application/json")
+			writer.WriteHeader(http.StatusNotFound)
+			writer.Write([]byte(`{"error":"repo not found"}`))
 		default:
 			http.NotFound(writer, request)
 		}

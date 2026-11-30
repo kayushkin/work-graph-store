@@ -7,11 +7,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"log"
 	"net/http"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -130,6 +132,20 @@ func (client *RepoStoreClient) Repo(ctx context.Context, id int64) (Repo, error)
 	return repo, client.get(ctx, "/repos/"+strconv.FormatInt(id, 10), &repo)
 }
 
+// RepoStoreNotFoundError is the error repo-store answers, with a 404, for a
+// repo id or name it does not have.
+const RepoStoreNotFoundError = "repo not found"
+
+// repoStoreSaysNotFound reports whether a 404 body is repo-store's own miss.
+// Any other 404, such as Go's "404 page not found" for a route the address
+// does not serve, means the address is wrong, not that the repo is missing.
+func repoStoreSaysNotFound(body []byte) bool {
+	var answer struct {
+		Error string `json:"error"`
+	}
+	return json.Unmarshal(body, &answer) == nil && answer.Error == RepoStoreNotFoundError
+}
+
 func (client *RepoStoreClient) get(ctx context.Context, path string, into any) error {
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, client.BaseURL+path, nil)
 	if err != nil {
@@ -140,11 +156,12 @@ func (client *RepoStoreClient) get(ctx context.Context, path string, into any) e
 		return err
 	}
 	defer response.Body.Close()
-	if response.StatusCode == http.StatusNotFound {
-		return fmt.Errorf("repo-store GET %s: %w", path, ErrNotFound)
-	}
 	if response.StatusCode != http.StatusOK {
-		return fmt.Errorf("repo-store GET %s: %s", path, response.Status)
+		body, _ := io.ReadAll(io.LimitReader(response.Body, 1<<16))
+		if response.StatusCode == http.StatusNotFound && repoStoreSaysNotFound(body) {
+			return fmt.Errorf("repo-store GET %s: %w", path, ErrNotFound)
+		}
+		return fmt.Errorf("repo-store GET %s: %s: %s", path, response.Status, strings.TrimSpace(string(body)))
 	}
 	if err := json.NewDecoder(response.Body).Decode(into); err != nil {
 		return fmt.Errorf("repo-store GET %s: %w", path, err)
